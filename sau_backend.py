@@ -239,16 +239,17 @@ async def getValidAccounts():
         for row in rows:
             print(row)
         for row in rows_list:
-            flag = await check_cookie(row[1],row[2])
-            if not flag:
-                row[4] = 0
+            flag = await check_cookie(row[1], row[2])
+            new_status = 1 if flag else 0
+            if row[4] != new_status:
+                row[4] = new_status
                 cursor.execute('''
                 UPDATE user_info 
                 SET status = ? 
                 WHERE id = ?
-                ''', (0,row[0]))
+                ''', (new_status, row[0]))
                 conn.commit()
-                print("✅ 用户状态已更新")
+                print(f"✅ 用户 {row[0]} 状态已更新为 {new_status}")
         for row in rows:
             print(row)
         return jsonify(

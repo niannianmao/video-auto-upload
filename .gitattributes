@@ -1,0 +1,7 @@
+# Shell 脚本和 Docker 构建文件必须保持 LF：
+# CRLF 会导致容器内 "bad interpreter" 错误、Dockerfile 反斜杠续行失效。
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+.env.example text eol=lf
+* text=auto

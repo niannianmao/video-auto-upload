@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "抖音 Cookie 导出器 (SAU)",
+  "version": "1.0.0",
+  "description": "从已登录的抖音页面导出 Playwright storage_state 格式的 cookie JSON，供 social-auto-upload Web 版 / MCP 使用。",
+  "permissions": [
+    "cookies",
+    "downloads",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.douyin.com/*",
+    "*://*.bytedance.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "导出抖音 Cookie"
+  }
+}

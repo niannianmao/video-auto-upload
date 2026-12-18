@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>抖音 Cookie 导出器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 340px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      color: #1f2329;
+      background: #fff;
+    }
+    h1 { font-size: 15px; margin: 0 0 4px; }
+    .sub { font-size: 11px; color: #86909c; margin-bottom: 14px; line-height: 1.5; }
+    label { display: block; font-size: 12px; margin-bottom: 6px; font-weight: 600; }
+    input[type=text] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #c9cdd4;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    input[type=text]:focus { outline: none; border-color: #165dff; }
+    .hint { font-size: 11px; color: #86909c; margin-bottom: 14px; }
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #165dff;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { background: #c9cdd4; cursor: not-allowed; }
+    #status {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      display: none;
+    }
+    #status.ok { display: block; background: #e8ffea; color: #00a870; }
+    #status.err { display: block; background: #ffece8; color: #f53f3f; }
+    .foot { margin-top: 14px; font-size: 10px; color: #c9cdd4; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>抖音 Cookie 导出器</h1>
+  <div class="sub">导出 Playwright storage_state 格式 JSON，供 social-auto-upload 使用</div>
+
+  <label for="account">账号名（用于文件名）</label>
+  <input type="text" id="account" placeholder="留空则用 douyin.json" autocomplete="off">
+  <div class="hint">建议填账号备注名，方便区分。留空则导出为 douyin.json</div>
+
+  <button id="exportBtn">导出 Cookie JSON</button>
+
+  <div id="status"></div>
+
+  <div class="foot">
+    使用步骤：先在 Chrome 打开并登录 creator.douyin.com → 点本按钮。<br>
+    导出的是登录凭证，请妥善保管，勿外传。
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

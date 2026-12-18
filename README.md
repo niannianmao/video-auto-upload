@@ -14,6 +14,18 @@ CLI 命令按平台维护在 `sau_commands/`，发布流程位于 `uploader/`。
 
 <img src="media/show/tkupload.gif" alt="tiktok show" width="800"/>
 
+## 🆕 本次新增功能
+
+基于 Web 版新增三项能力，一键部署即可用：
+
+| 功能 | 说明 | 文档 |
+| --- | --- | --- |
+| **Docker Compose 部署** | 单容器同时跑 Web 后端(5409)与 MCP(8000)，数据持久化、自动建库、全链路国内镜像加速 | [docker-compose.yml](./docker-compose.yml) |
+| **MCP 服务** | 把后端 API 包装成 9 个 MCP tools（列账号/上传视频/发布等），streamable-http + Bearer token 鉴权，供远程 Agent 调用 | [docs/mcp.md](./docs/mcp.md) |
+| **Cookie 导出扩展** | Chrome/Edge 扩展，从已登录的抖音页面一键导出 Playwright storage_state JSON（支持 httpOnly cookie） | [browser-extension/](./browser-extension/) |
+
+快速开始：`cp .env.example .env`（填 `SAU_MCP_TOKEN`）→ `docker compose up -d --build` → 访问 `:5409`，MCP 端点 `:8000/mcp`。
+
 ## 💎 赞助商
 
 <table width="100%">
@@ -63,6 +75,7 @@ CLI 命令按平台维护在 `sau_commands/`，发布流程位于 `uploader/`。
 
 ## 目录
 
+- [🆕 本次新增功能](#-本次新增功能)
 - [💡 功能特性](#功能特性)
 - [💾 安装指南](#安装指南)
 - [🤖 AI Agent](#ai-agent)

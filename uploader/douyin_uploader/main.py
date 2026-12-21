@@ -643,6 +643,7 @@ class DouYinVideo(DouYinBaseUploader):
         debug: bool = DEBUG_MODE,
         headless: bool = LOCAL_CHROME_HEADLESS,
         declaration: str | None = None,
+        ai_declaration: bool = True,
     ):
         super().__init__(
             publish_date=publish_date,
@@ -661,6 +662,7 @@ class DouYinVideo(DouYinBaseUploader):
         self.desc = desc or ""
         self.collection_name = collection_name
         self.declaration = declaration.strip() if declaration and declaration.strip() else None
+        self.ai_declaration = bool(ai_declaration)
 
     async def apply_self_declaration(self, page: Page) -> None:
         if not self.declaration:
@@ -1046,9 +1048,8 @@ class DouYinVideo(DouYinBaseUploader):
             await self.set_product_link(page, self.productLink, self.productTitle)
             douyin_logger.info(_msg("🥳", "商品链接设置完成"))
 
-        # 自主声明：本项目成片含 AI 生成内容（TTS 配音 / AI 字幕 / AI 前贴片），
-        # 按平台合规如实选「内容由AI生成」（与转载等并列，单选，无二级选项、无需填来源）。
-        if not self.declaration:
+        # 自主声明：显式传入 declaration 时按指定文案选择；未传时若开启 ai_declaration 则默认选「内容由AI生成」。
+        if not self.declaration and self.ai_declaration:
             self.declaration = "内容由AI生成"
         await self.apply_self_declaration(page)
 

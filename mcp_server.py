@@ -122,10 +122,10 @@ async def upload_video(
     content_base64: str,
     custom_name: str | None = None,
 ) -> Any:
-    """上传视频文件到后端。content_base64 是文件内容的 base64 编码字符串。
+    """上传视频或封面图片文件到后端。content_base64 是文件内容的 base64 编码字符串。
 
-    filename 为原始文件名（含扩展名，如 douyin.mp4）；custom_name 可选，重命名（不含扩展名）。
-    返回 data.filepath，即发布时 fileList 要用的唯一文件名。单文件上限由后端决定（约 160MB）。
+    filename 为原始文件名（含扩展名，如 douyin.mp4 或 cover.jpg）；custom_name 可选，重命名（不含扩展名）。
+    返回 data.filepath，即发布时 fileList（视频）或 thumbnail（封面）要用的唯一文件名。单文件上限由后端决定（约 160MB）。
     """
     import base64
 
@@ -180,6 +180,8 @@ async def publish_video(
     is_draft: bool = False,
     product_link: str = "",
     product_title: str = "",
+    ai_declaration: bool = True,
+    declaration: str | None = None,
 ) -> Any:
     """发布视频（任务提交后立即返回，实际发布在后端异步执行）。
 
@@ -190,7 +192,9 @@ async def publish_video(
     tags: 话题标签列表，不带 #。
     enable_timer: 是否定时发布；开启时需同时给 videos_per_day / daily_times / start_days。
     is_draft: 视频号有效，是否存草稿。
-    thumbnail: 抖音自定义封面文件名。product_link/product_title: 抖音商品信息。
+    thumbnail: 抖音自定义封面文件名（可通过 upload_video 上传封面图后取返回的 data.filepath，或从 list_files 获取）。product_link/product_title: 抖音商品信息。
+    ai_declaration: 是否开启 AI 生成声明（默认 True，当前对抖音「内容由AI生成」、视频号「含AI生成内容」生效；传 False 则关闭）。
+    declaration: 可选，自定义声明文案（如抖音「内容为转载信息」），优先级高于 ai_declaration。
     """
     payload = {
         "type": type,
@@ -204,7 +208,10 @@ async def publish_video(
         "thumbnail": thumbnail,
         "productLink": product_link,
         "productTitle": product_title,
+        "aiDeclaration": ai_declaration,
     }
+    if declaration is not None:
+        payload["declaration"] = declaration
     if enable_timer:
         payload.update({
             "videosPerDay": videos_per_day,
@@ -232,7 +239,7 @@ async def publish_video_batch(tasks: list[dict[str, Any]]) -> Any:
             "enable_timer": "enableTimer", "videos_per_day": "videosPerDay",
             "daily_times": "dailyTimes", "start_days": "startDays",
             "is_draft": "isDraft", "product_link": "productLink",
-            "product_title": "productTitle",
+            "product_title": "productTitle", "ai_declaration": "aiDeclaration",
         }
         for src, dst in aliases.items():
             if src in item and dst not in item:

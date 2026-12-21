@@ -499,6 +499,8 @@ class TencentBaseUploader(BaseVideoUploader):
         debug: bool = DEBUG_MODE,
         headless: bool = LOCAL_CHROME_HEADLESS,
         collection_name: str | None = None,
+        ai_declaration: bool = True,
+        content_label: str | None = None,
     ):
         self.publish_date = publish_date
         self.account_file = _resolve_account_file(account_file)
@@ -507,6 +509,8 @@ class TencentBaseUploader(BaseVideoUploader):
         self.headless = headless
         self.collection_name = collection_name
         self.local_executable_path = LOCAL_CHROME_PATH
+        self.ai_declaration = bool(ai_declaration)
+        self.content_label = content_label.strip() if content_label and content_label.strip() else None
 
     async def validate_base_args(self):
         if not os.path.exists(self.account_file):
@@ -788,10 +792,12 @@ class TencentBaseUploader(BaseVideoUploader):
                 pass
 
     async def apply_original_statement(self, page: Page) -> None:
-        # 视频号「视频标注」下拉：本项目成片经 AI 处理（TTS 配音、AI 字幕、AI 前贴片），
-        # 依平台合规要求如实选「含AI生成内容」（与「内容为转载」等并列，选定即可、无需填写来源）。
+        # 视频号「视频标注」下拉：显式指定 content_label 时按其选择；未指定时若开启 ai_declaration 则默认选「含AI生成内容」。
         # 注意：这与上方独立的「声明原创」复选框是两个不同字段，本项目走 AI 标注、不勾原创声明。
-        label_text = getattr(self, "content_label", None) or "含AI生成内容"
+        if not self.content_label and not self.ai_declaration:
+            tencent_logger.info(_msg("🧾", "已关闭 AI 声明，跳过视频标注"))
+            return
+        label_text = self.content_label or "含AI生成内容"
         try:
             entry = page.get_by_text("选择视频标注", exact=True).first
             if not await entry.count():
@@ -956,6 +962,8 @@ class TencentVideo(TencentBaseUploader):
         debug: bool = DEBUG_MODE,
         headless: bool = LOCAL_CHROME_HEADLESS,
         collection_name: str | None = None,
+        ai_declaration: bool = True,
+        content_label: str | None = None,
     ):
         super().__init__(
             publish_date=publish_date,
@@ -964,6 +972,8 @@ class TencentVideo(TencentBaseUploader):
             debug=debug,
             headless=headless,
             collection_name=collection_name,
+            ai_declaration=ai_declaration,
+            content_label=content_label,
         )
         self.title = title
         self.file_path = file_path

@@ -79,7 +79,8 @@ claude mcp add sau --transport http <PUBLIC_URL>/mcp \
 | `list_files` | 列出已上传视频，取 `file_path` 用于发布 |
 | `list_accounts(valid_only)` | 列账号；默认校验 cookie 有效性（较慢） |
 | `upload_video(filename, content_base64, custom_name?)` | 上传视频，返回 `data.filepath` |
-| `upload_cookie(account_id, platform, filename, content_base64)` | 上传/更新账号 cookie |
+| `add_account(platform, content_base64, filename?, user_name?)` | 新增账号并上传 cookie（保留原文件名、重名覆盖；`user_name` 省略时取文件名前缀后部分），返回账号 `id` 与 `filePath` |
+| `upload_cookie(account_id, platform, filename, content_base64)` | 更新已有账号的 cookie |
 | `publish_video(...)` | 发布单个视频（异步提交） |
 | `publish_video_batch(tasks)` | 批量发布 |
 | `delete_file(file_id)` | 删除视频文件及记录 |

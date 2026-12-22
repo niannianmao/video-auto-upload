@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import sqlite3
 import threading
@@ -641,6 +642,132 @@ def upload_cookie():
         return jsonify({
             "code": 500,
             "msg": f"上传Cookie文件失败: {str(e)}",
+            "data": None
+        }), 500
+
+
+# 通过Cookie新建账号API（支持同平台多账号）
+@app.route('/addAccount', methods=['POST'])
+def add_account():
+    try:
+        if 'file' not in request.files:
+            return jsonify({
+                "code": 400,
+                "msg": "没有找到Cookie文件",
+                "data": None
+            }), 400
+
+        file = request.files['file']
+        if not file.filename:
+            return jsonify({
+                "code": 400,
+                "msg": "Cookie文件名不能为空",
+                "data": None
+            }), 400
+
+        if not file.filename.endswith('.json'):
+            return jsonify({
+                "code": 400,
+                "msg": "Cookie文件必须是JSON格式",
+                "data": None
+            }), 400
+
+        platform_raw = request.form.get('platform') or request.form.get('type')
+        user_name = (request.form.get('userName') or '').strip()
+
+        if not platform_raw or not str(platform_raw).isdigit():
+            return jsonify({
+                "code": 400,
+                "msg": "缺少或非法的平台标识 platform（1=小红书 2=视频号 3=抖音 4=快手）",
+                "data": None
+            }), 400
+
+        platform = int(platform_raw)
+        if platform not in (1, 2, 3, 4):
+            return jsonify({
+                "code": 400,
+                "msg": "不支持的平台标识 platform（仅支持 1=小红书 2=视频号 3=抖音 4=快手）",
+                "data": None
+            }), 400
+
+        raw_bytes = file.read()
+        try:
+            parsed = json.loads(raw_bytes.decode('utf-8'))
+        except Exception:
+            return jsonify({
+                "code": 400,
+                "msg": "Cookie文件内容不是合法的UTF-8 JSON",
+                "data": None
+            }), 400
+
+        if not isinstance(parsed, dict):
+            return jsonify({
+                "code": 400,
+                "msg": "Cookie JSON 必须是对象（Playwright storage_state 格式）",
+                "data": None
+            }), 400
+
+        raw_name = Path(file.filename).name
+        if not raw_name or raw_name in ('.', '..') or not raw_name.endswith('.json'):
+            return jsonify({
+                "code": 400,
+                "msg": "非法的Cookie文件名",
+                "data": None
+            }), 400
+
+        stem = Path(raw_name).stem
+        if not user_name:
+            derived = stem.split('_', 1)[1].strip() if '_' in stem else stem
+            user_name = derived or stem
+
+        cookies_dir = Path(BASE_DIR / "cookiesFile")
+        cookies_dir.mkdir(parents=True, exist_ok=True)
+        cookie_filename = raw_name
+        cookie_file_path = cookies_dir / cookie_filename
+        cookie_file_path.write_bytes(raw_bytes)
+
+        with sqlite3.connect(Path(BASE_DIR / "db" / "database.db")) as conn:
+            cursor = conn.cursor()
+            cursor.execute('SELECT id FROM user_info WHERE filePath = ?', (cookie_filename,))
+            existing = cursor.fetchone()
+            if existing:
+                account_id = existing[0]
+                cursor.execute(
+                    '''
+                    UPDATE user_info
+                    SET type = ?, userName = ?, status = 1
+                    WHERE id = ?
+                    ''',
+                    (platform, user_name, account_id),
+                )
+            else:
+                cursor.execute(
+                    '''
+                    INSERT INTO user_info (type, filePath, userName, status)
+                    VALUES (?, ?, ?, ?)
+                    ''',
+                    (platform, cookie_filename, user_name, 1),
+                )
+                account_id = cursor.lastrowid
+            conn.commit()
+
+        return jsonify({
+            "code": 200,
+            "msg": "账号添加成功",
+            "data": {
+                "id": account_id,
+                "type": platform,
+                "filePath": cookie_filename,
+                "userName": user_name,
+                "status": 1,
+            }
+        }), 200
+
+    except Exception as e:
+        print(f"添加账号时出错: {str(e)}")
+        return jsonify({
+            "code": 500,
+            "msg": f"添加账号失败: {str(e)}",
             "data": None
         }), 500
 

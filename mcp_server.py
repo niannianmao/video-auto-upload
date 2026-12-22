@@ -116,6 +116,16 @@ async def list_accounts(valid_only: bool = True) -> Any:
     return await _get(path)
 
 
+def _decode_base64(content_base64: str) -> bytes:
+    """将 base64 字符串解码为原始字节，非法时抛出 ValueError。"""
+    import base64
+
+    try:
+        return base64.b64decode(content_base64, validate=True)
+    except Exception as exc:
+        raise ValueError(f"content_base64 不是合法的 base64: {exc}")
+
+
 @mcp.tool()
 async def upload_video(
     filename: str,
@@ -127,15 +137,36 @@ async def upload_video(
     filename 为原始文件名（含扩展名，如 douyin.mp4 或 cover.jpg）；custom_name 可选，重命名（不含扩展名）。
     返回 data.filepath，即发布时 fileList（视频）或 thumbnail（封面）要用的唯一文件名。单文件上限由后端决定（约 160MB）。
     """
-    import base64
-
-    try:
-        raw = base64.b64decode(content_base64, validate=True)
-    except Exception as exc:
-        raise ValueError(f"content_base64 不是合法的 base64: {exc}")
+    raw = _decode_base64(content_base64)
     files = {"file": (filename, raw)}
     data = {"filename": custom_name} if custom_name else None
     return await _post_file("/uploadSave", files=files, data=data)
+
+
+@mcp.tool()
+async def add_account(
+    platform: int,
+    content_base64: str,
+    filename: str = "cookie.json",
+    user_name: str | None = None,
+) -> Any:
+    """新增一个账号并上传其 cookie（Playwright storage_state JSON），支持同平台添加多个账号。
+
+    当需要添加第一个、第二个或更多账号时，请使用本工具（而不是 upload_cookie）。
+    platform: 平台标识 1=小红书 2=视频号 3=抖音 4=快手。
+    content_base64: cookie JSON 文件内容的 base64 编码字符串。
+    filename: 以 .json 结尾的原始文件名（如 "douyin_年年不宕机.json"）；后端会保留该原文件名，若重名则直接覆盖。
+    user_name: 可选，账号备注名；不传时自动从 filename 下划线后缀提取（如 "douyin_年年不宕机.json" -> "年年不宕机"）。
+    返回 data 含账号的 id / type / filePath / userName / status，其中 filePath 可直接用于 publish_video 的 account_list。
+    """
+    raw = _decode_base64(content_base64)
+    if not filename.endswith(".json"):
+        raise ValueError("filename 必须以 .json 结尾")
+    files = {"file": (filename, raw)}
+    data: dict[str, Any] = {"platform": str(platform)}
+    if user_name and user_name.strip():
+        data["userName"] = user_name.strip()
+    return await _post_file("/addAccount", files=files, data=data)
 
 
 @mcp.tool()
@@ -145,18 +176,13 @@ async def upload_cookie(
     filename: str,
     content_base64: str,
 ) -> Any:
-    """上传/更新某个账号的 cookie（Playwright storage_state JSON）。
+    """更新【已有】账号的 cookie（Playwright storage_state JSON）。
 
-    account_id: /getAccounts 返回的账号 id；platform: 平台标识 1=小红书 2=视频号 3=抖音 4=快手。
+    仅用于刷新/覆盖已存在账号的 cookie；如果要新增账号（如添加第二个账号），请使用 add_account。
+    account_id: list_accounts 返回的已有账号 id；platform: 平台标识 1=小红书 2=视频号 3=抖音 4=快手。
     filename: 以 .json 结尾的文件名；content_base64: JSON 内容的 base64 编码。
-    注意：cookie 文件会写到该账号在库中登记的 filePath 路径，账号需先存在（可先在 Web 页扫码建号）。
     """
-    import base64
-
-    try:
-        raw = base64.b64decode(content_base64, validate=True)
-    except Exception as exc:
-        raise ValueError(f"content_base64 不是合法的 base64: {exc}")
+    raw = _decode_base64(content_base64)
     if not filename.endswith(".json"):
         raise ValueError("filename 必须以 .json 结尾")
     files = {"file": (filename, raw)}
